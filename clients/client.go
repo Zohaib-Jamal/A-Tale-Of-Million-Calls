@@ -9,6 +9,9 @@ import (
 	"time"
 )
 
+var conns []net.Conn
+var mu sync.Mutex
+
 func main() {
 	target := flag.Int("n", 1, "Number of connections to open")
 
@@ -18,6 +21,7 @@ func main() {
 	var failed atomic.Int64
 
 	var wg sync.WaitGroup
+
 	start := time.Now()
 
 	for i := 0; i < *target; i++ {
@@ -25,14 +29,17 @@ func main() {
 
 		go func() {
 			defer wg.Done()
-			conn, err := net.DialTimeout("tcp", "localhost:8080", 5*time.Second)
+			conn, err := net.DialTimeout("tcp", "127.0.0.1:8080", 30*time.Second)
 			if err != nil {
 				log.Println("ERROR: ", err)
 				failed.Add(1)
 				return
 			}
 			connections.Add(1)
-			_ = conn
+
+			mu.Lock()
+			conns = append(conns, conn)
+			mu.Unlock()
 		}()
 	}
 
