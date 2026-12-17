@@ -12,7 +12,9 @@ var failed_connections atomic.Int64
 var accepted atomic.Int64
 
 func main() {
+
 	listener, err := net.Listen("tcp", ":8080")
+
 	if err != nil {
 		log.Fatal(err)
 	}

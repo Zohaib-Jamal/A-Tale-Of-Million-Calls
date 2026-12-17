@@ -24,12 +24,15 @@ func main() {
 
 	start := time.Now()
 
+	dialers := createDialerPool(20)
+
 	for i := 0; i < *target; i++ {
 		wg.Add(1)
 
 		go func() {
 			defer wg.Done()
-			conn, err := net.DialTimeout("tcp", "127.0.0.1:8080", 30*time.Second)
+			dialer := &dialers[i%len(dialers)]
+			conn, err := dialer.Dial("tcp", "127.0.0.1:8080")
 			if err != nil {
 				log.Println("ERROR: ", err)
 				failed.Add(1)
