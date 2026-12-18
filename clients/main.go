@@ -11,20 +11,21 @@ import (
 
 var conns []net.Conn
 var mu sync.Mutex
+var connections atomic.Int64
+var failed atomic.Int64
 
 func main() {
 	target := flag.Int("n", 1, "Number of connections to open")
 
 	flag.Parse()
 
-	var connections atomic.Int64
-	var failed atomic.Int64
-
 	var wg sync.WaitGroup
 
 	start := time.Now()
 
 	dialers := createDialerPool(20)
+
+	go startMetricsServer()
 
 	for i := 0; i < *target; i++ {
 		wg.Add(1)

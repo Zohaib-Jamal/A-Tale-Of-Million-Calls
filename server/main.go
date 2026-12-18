@@ -1,6 +1,8 @@
 package main
 
 import (
+	"errors"
+	"io"
 	"log"
 	"net"
 	"sync/atomic"
@@ -10,6 +12,7 @@ import (
 var connections atomic.Int64
 var failed_connections atomic.Int64
 var accepted atomic.Int64
+var closed_connections atomic.Int64
 
 func main() {
 
@@ -20,6 +23,8 @@ func main() {
 	}
 
 	defer listener.Close()
+
+	go startMetricsServer()
 
 	log.Println("TCP SERVER LISTENING ON PORT 8080!!!")
 
@@ -60,8 +65,12 @@ func handleConnection(conn net.Conn) {
 		_, err := conn.Read(buffer)
 
 		if err != nil {
-			//fmt.Printf("READ ERROR: %v\n", err.Error())
-			failed_connections.Add(1)
+			if errors.Is(err, io.EOF) {
+				closed_connections.Add(1)
+			} else {
+				failed_connections.Add(1)
+			}
+
 			return
 		}
 	}
